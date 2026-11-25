@@ -58,6 +58,7 @@ use crate::attributes::proc_macro_attrs::*;
 use crate::attributes::prototype::*;
 use crate::attributes::repr::*;
 use crate::attributes::rustc_allocator::*;
+use crate::attributes::rustc_color::*;
 use crate::attributes::rustc_dump::*;
 use crate::attributes::rustc_internal::*;
 use crate::attributes::semantics::{ComptimeParser, *};
@@ -196,6 +197,8 @@ attribute_parsers!(
         Combine<ReprParser>,
         Combine<RustcAllowConstFnUnstableParser>,
         Combine<RustcCleanParser>,
+        Combine<RustcColorEraseParser>,
+        Combine<RustcColorRejectParser>,
         Combine<RustcDumpLayoutParser>,
         Combine<RustcMirParser>,
         Combine<RustcThenThisWouldNeedParser>,

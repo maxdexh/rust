@@ -122,6 +122,8 @@ impl AttributeKind {
             RustcClean { .. } => No,
             RustcCoherenceIsCore => No,
             RustcCoinductive => No,
+            RustcColorErase(..) => Yes,
+            RustcColorReject(..) => Yes,
             RustcComptime(..) => No, // Encoded directly in signature
             RustcConfusables { .. } => Yes,
             RustcConstStability { .. } => Yes,
@@ -341,6 +343,8 @@ impl AttributeKind {
             RustcClean { .. } => false,
             RustcCoherenceIsCore => false,
             RustcCoinductive => false,
+            RustcColorErase(..) => false,
+            RustcColorReject(..) => false,
             RustcComptime(..) => false,
             RustcConfusables { .. } => false,
             RustcConstStability { .. } => false,

@@ -1814,6 +1814,8 @@ symbols! {
         rustc_clean,
         rustc_coherence_is_core,
         rustc_coinductive,
+        rustc_color_erase,
+        rustc_color_reject,
         rustc_comptime,
         rustc_confusables,
         rustc_const_stable,

@@ -178,6 +178,8 @@ pub static BUILTIN_ATTRIBUTES: &[Symbol] = &[
     sym::rustc_clean,
     sym::rustc_coherence_is_core,
     sym::rustc_coinductive,
+    sym::rustc_color_erase,
+    sym::rustc_color_reject,
     sym::rustc_comptime,
     sym::rustc_confusables,
     sym::rustc_const_stable,

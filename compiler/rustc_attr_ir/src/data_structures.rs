@@ -1251,6 +1251,12 @@ pub enum AttributeKind {
     /// Represents `#[rustc_coinductive]`.
     RustcCoinductive,
 
+    /// Represents `#[rustc_color_erase]`.
+    RustcColorErase(ThinVec<(Ident, Span)>),
+
+    /// Represents `#[rustc_color_reject]`.
+    RustcColorReject(ThinVec<(Ident, Span)>),
+
     /// Represents the [`rustc_comptime`](./attribute.rustc_comptime.html) attribute.
     RustcComptime(Span),
 

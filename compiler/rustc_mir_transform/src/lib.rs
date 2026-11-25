@@ -129,6 +129,7 @@ declare_passes! {
     mod check_call_recursion : CheckCallRecursion, CheckDropRecursion;
     mod check_alignment : CheckAlignment;
     mod check_enums : CheckEnums;
+    mod check_fn_colors : CheckFnColors;
     mod check_const_item_mutation : CheckConstItemMutation;
     mod check_null : CheckNull;
     mod check_packed_ref : CheckPackedRef;
@@ -419,6 +420,7 @@ fn mir_built(tcx: TyCtxt<'_>, def: LocalDefId) -> &Steal<Body<'_>> {
             // MIR-level lints.
             &Lint(check_inline::CheckForceInline),
             &Lint(check_call_recursion::CheckCallRecursion),
+            // &Lint(check_fn_colors::CheckFnColors),
             &Lint(check_packed_ref::CheckPackedRef),
             &Lint(check_const_item_mutation::CheckConstItemMutation),
             &Lint(check_mut_restriction::CheckMutRestriction),
@@ -626,6 +628,17 @@ pub fn run_analysis_to_runtime_passes<'tcx>(tcx: TyCtxt<'tcx>, body: &mut Body<'
             None,
         );
     }
+
+    pm::run_passes(
+        tcx,
+        body,
+        &[
+            &remove_uninit_drops::RemoveUninitDrops,
+            &simplify::SimplifyCfg::RemoveFalseEdges,
+            &Lint(check_fn_colors::CheckFnColors),
+        ],
+        None,
+    );
 
     debug!("runtime_mir_lowering({:?})", did);
     run_runtime_lowering_passes(tcx, body);

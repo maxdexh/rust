@@ -416,3 +416,16 @@ pub(crate) struct ConstructionOfTyWithMutRestrictedField {
     pub descr: &'static str,
     pub restriction_path: String,
 }
+
+#[derive(Diagnostic)]
+#[diag("unsatisfied restriction of function color `{$color}`")]
+pub(crate) struct DisallowedFnColor {
+    #[primary_span]
+    pub rejection_span: Span,
+    #[label("function contains code with disallowed color in its call graph")]
+    pub fn_span: Span,
+    // FIXME: add label for last span that's still local
+    #[label("disallowed color introduced here")]
+    pub callsite_span: Span,
+    pub color: Ident,
+}

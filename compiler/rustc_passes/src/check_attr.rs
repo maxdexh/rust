@@ -310,6 +310,8 @@ impl<'tcx> CheckAttrVisitor<'tcx> {
             AttributeKind::RustcClean(..) => (),
             AttributeKind::RustcCoherenceIsCore => (),
             AttributeKind::RustcCoinductive => (),
+            AttributeKind::RustcColorErase(..) => (),
+            AttributeKind::RustcColorReject(..) => (),
             AttributeKind::RustcComptime(_) => (),
             AttributeKind::RustcConfusables { .. } => (),
             AttributeKind::RustcConstStability { .. } => (),
