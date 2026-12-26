@@ -4,12 +4,10 @@ use super::{SocketAddr, sockaddr_un};
 use crate::io::{self, IoSlice, IoSliceMut};
 use crate::macros::rustdoc_skip_body;
 use crate::marker::PhantomData;
-use crate::mem::zeroed;
 use crate::os::unix::io::RawFd;
 use crate::path::Path;
-use crate::ptr::{eq, read_unaligned};
-use crate::slice::from_raw_parts;
 use crate::sys::net::Socket;
+use crate::{mem, ptr, slice};
 
 // FIXME(#43348): Make libc adapt #[doc(cfg(...))] so we don't need these fake definitions here?
 #[cfg(all(
@@ -31,15 +29,15 @@ mod libc {
     pub type uid_t = u32;
 }
 
-#[rustdoc_skip_body]
+//#[rustdoc_skip_body]
 pub(super) fn recv_vectored_with_ancillary_from(
     socket: &Socket,
     bufs: &mut [IoSliceMut<'_>],
     ancillary: &mut SocketAncillary<'_>,
 ) -> io::Result<(usize, bool, io::Result<SocketAddr>)> {
     unsafe {
-        let mut msg_name: libc::sockaddr_un = zeroed();
-        let mut msg: libc::msghdr = zeroed();
+        let mut msg_name: libc::sockaddr_un = mem::zeroed();
+        let mut msg: libc::msghdr = mem::zeroed();
         msg.msg_name = (&raw mut msg_name) as *mut _;
         msg.msg_namelen = size_of::<libc::sockaddr_un>() as libc::socklen_t;
         msg.msg_iov = bufs.as_mut_ptr().cast();
@@ -62,7 +60,7 @@ pub(super) fn recv_vectored_with_ancillary_from(
     }
 }
 
-#[rustdoc_skip_body]
+//#[rustdoc_skip_body]
 pub(super) fn send_vectored_with_ancillary_to(
     socket: &Socket,
     path: Option<&Path>,
@@ -71,9 +69,9 @@ pub(super) fn send_vectored_with_ancillary_to(
 ) -> io::Result<usize> {
     unsafe {
         let (mut msg_name, msg_namelen) =
-            if let Some(path) = path { sockaddr_un(path)? } else { (zeroed(), 0) };
+            if let Some(path) = path { sockaddr_un(path)? } else { (mem::zeroed(), 0) };
 
-        let mut msg: libc::msghdr = zeroed();
+        let mut msg: libc::msghdr = mem::zeroed();
         msg.msg_name = (&raw mut msg_name) as *mut _;
         msg.msg_namelen = msg_namelen;
         msg.msg_iov = bufs.as_ptr() as *mut _;
@@ -90,7 +88,7 @@ pub(super) fn send_vectored_with_ancillary_to(
     }
 }
 
-#[rustdoc_skip_body]
+//#[rustdoc_skip_body]
 fn add_to_ancillary_data<T>(
     buffer: &mut [u8],
     length: &mut usize,
@@ -130,7 +128,7 @@ fn add_to_ancillary_data<T>(
 
         *length = new_length;
 
-        let mut msg: libc::msghdr = zeroed();
+        let mut msg: libc::msghdr = mem::zeroed();
         msg.msg_control = buffer.as_mut_ptr().cast();
         msg.msg_controllen = *length as _;
 
@@ -143,7 +141,7 @@ fn add_to_ancillary_data<T>(
             // Most operating systems, but not Linux or emscripten, return the previous pointer
             // when its length is zero. Therefore, check if the previous pointer is the same as
             // the current one.
-            if eq(cmsg, previous_cmsg) {
+            if ptr::eq(cmsg, previous_cmsg) {
                 break;
             }
         }
@@ -185,7 +183,7 @@ impl<'a, T> Iterator for AncillaryDataIter<'a, T> {
     fn next(&mut self) -> Option<T> {
         if size_of::<T>() <= self.data.len() {
             unsafe {
-                let unit = read_unaligned(self.data.as_ptr().cast());
+                let unit = ptr::read_unaligned(self.data.as_ptr().cast());
                 self.data = &self.data[size_of::<T>()..];
                 Some(unit)
             }
@@ -507,16 +505,16 @@ impl<'a> AncillaryData<'a> {
         AncillaryData::ScmCredentials(scm_credentials)
     }
 
-    #[rustdoc_skip_body]
-    fn try_from_cmsghdr(cmsg: &'a libc::cmsghdr) -> Result<Self, AncillaryError> {
+    //#[rustdoc_skip_body]
+    unsafe fn try_from_cmsghdr(cmsg: *const libc::cmsghdr) -> Result<Self, AncillaryError> {
         unsafe {
             let cmsg_len_zero = libc::CMSG_LEN(0) as usize;
-            let data_len = cmsg.cmsg_len as usize - cmsg_len_zero;
+            let data_len = (*cmsg).cmsg_len as usize - cmsg_len_zero;
             let data = libc::CMSG_DATA(cmsg).cast();
-            let data = from_raw_parts(data, data_len);
+            let data = slice::from_raw_parts(data, data_len);
 
-            match cmsg.cmsg_level {
-                libc::SOL_SOCKET => match cmsg.cmsg_type {
+            match (*cmsg).cmsg_level {
+                libc::SOL_SOCKET => match (*cmsg).cmsg_type {
                     libc::SCM_RIGHTS => Ok(AncillaryData::as_rights(data)),
                     #[cfg(any(target_os = "android", target_os = "linux", target_os = "cygwin"))]
                     libc::SCM_CREDENTIALS => Ok(AncillaryData::as_credentials(data)),
@@ -529,7 +527,7 @@ impl<'a> AncillaryData<'a> {
                     }
                 },
                 cmsg_level => {
-                    Err(AncillaryError::Unknown { cmsg_level, cmsg_type: cmsg.cmsg_type })
+                    Err(AncillaryError::Unknown { cmsg_level, cmsg_type: (*cmsg).cmsg_type })
                 }
             }
         }
@@ -541,17 +539,17 @@ impl<'a> AncillaryData<'a> {
 #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
 pub struct Messages<'a> {
     buffer: &'a [u8],
-    current: Option<&'a libc::cmsghdr>,
+    current: Option<*const libc::cmsghdr>,
 }
 
 #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
 impl<'a> Iterator for Messages<'a> {
     type Item = Result<AncillaryData<'a>, AncillaryError>;
 
-    #[rustdoc_skip_body]
+    //#[rustdoc_skip_body]
     fn next(&mut self) -> Option<Self::Item> {
         unsafe {
-            let mut msg: libc::msghdr = zeroed();
+            let mut msg: libc::msghdr = mem::zeroed();
             msg.msg_control = self.buffer.as_ptr() as *mut _;
             msg.msg_controllen = self.buffer.len() as _;
 
@@ -561,13 +559,15 @@ impl<'a> Iterator for Messages<'a> {
                 libc::CMSG_FIRSTHDR(&msg)
             };
 
-            let cmsg = cmsg.as_ref()?;
+            if cmsg.is_null() {
+                return None;
+            }
 
             // Most operating systems, but not Linux or emscripten, return the previous pointer
             // when its length is zero. Therefore, check if the previous pointer is the same as
             // the current one.
             if let Some(current) = self.current {
-                if eq(current, cmsg) {
+                if ptr::eq(current, cmsg) {
                     return None;
                 }
             }
